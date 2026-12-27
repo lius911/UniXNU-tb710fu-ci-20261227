@@ -1,0 +1,68 @@
+name: TB710FU touch suite userland
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tb710fu-touch-suite
+  cancel-in-progress: false
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - name: Check out device project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select Xcode and verify host
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          xcodebuild -version
+          uname -m
+          sw_vers
+      - name: Install librime
+        run: |
+          set -euo pipefail
+          brew install librime
+          brew --prefix librime
+      - name: Check out pinned rime-ice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: iDvel/rime-ice
+          ref: 1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9
+          path: rime-ice
+          persist-credentials: false
+      - name: Build and test touch suite
+        run: |
+          set -euo pipefail
+          export RIME_PREFIX="$(brew --prefix librime)"
+          export RIME_ICE_DIR="$PWD/rime-ice"
+          test -s "$RIME_PREFIX/include/rime_api.h"
+          test -d "$RIME_ICE_DIR"
+          bash tools/tb710fu-touch-suite/build-only.sh "$PWD/out/tb710fu-touch" --with-rime
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          find out/tb710fu-touch -type f -print0 | sort -z | xargs -0 shasum -a 256 > out/tb710fu-touch.sha256
+          head -20 out/tb710fu-touch.sha256
+      - name: Upload touch suite
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tb710fu-touch-suite-${{ github.run_id }}
+          path: |
+            out/tb710fu-touch
+            out/tb710fu-touch.sha256
+          if-no-files-found: error
+          include-hidden-files: false
+          retention-days: 3
