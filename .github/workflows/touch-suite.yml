@@ -64,5 +64,5 @@ jobs:
             out/tb710fu-touch
             out/tb710fu-touch.sha256
           if-no-files-found: error
-          include-hidden-files: false
+          include-hidden-files: true
           retention-days: 3
