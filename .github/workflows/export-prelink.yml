@@ -1,0 +1,69 @@
+name: Export prelink artifact to branch
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Kernel workflow run id
+        required: true
+      artifact_name:
+        description: Artifact name
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: tb710fu-export-prelink
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out device project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: true
+      - name: Download kernel artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          art="$RUNNER_TEMP/prelink-artifact"
+          rm -rf "$art"
+          mkdir -p "$art"
+          gh run download "${{ inputs.run_id }}" --repo "${{ github.repository }}" \
+            -n "${{ inputs.artifact_name }}" -D "$art"
+          du -sh "$art"
+          find "$art" -maxdepth 3 -type f
+      - name: Prepare export
+        run: |
+          set -euo pipefail
+          exp="$RUNNER_TEMP/export"
+          rm -rf "$exp"
+          mkdir -p "$exp/kernel"
+          xz -T0 -9 -k -c "$RUNNER_TEMP/prelink-artifact/kernel/kernel.macho" \
+            > "$exp/kernel/kernel.macho.xz"
+          for f in build-result.json status.json; do
+            if [ -f "$RUNNER_TEMP/prelink-artifact/$f" ]; then
+              cp "$RUNNER_TEMP/prelink-artifact/$f" "$exp/$f"
+            fi
+          done
+          (cd "$exp" && sha256sum kernel/kernel.macho.xz build-result.json status.json \
+            > SHA256SUMS 2>/dev/null || true)
+          find "$exp" -type f -maxdepth 3 -print -exec ls -l {} \;
+      - name: Push artifact branch
+        run: |
+          set -euo pipefail
+          branch="artifacts/prelink-${{ inputs.run_id }}"
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan "$branch"
+          git rm -rf .
+          cp -R "$RUNNER_TEMP/export/." .
+          git add .
+          git commit -m "Export ${{ inputs.artifact_name }}"
+          git push origin "HEAD:refs/heads/$branch"
