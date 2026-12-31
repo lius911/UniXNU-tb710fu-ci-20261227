@@ -1,0 +1,22 @@
+{
+  "stage": "prelinked",
+  "profile": "macos-27.3-26C5035r",
+  "source_commit": "0c1bac3d51a3009dca1708b15a5198f4b43d057a",
+  "bytes": 145981440,
+  "sha256": "71ec4938ccf4301bb1d723c29d0042dd70d16387458ccb5ff5e4331cf5be26f0",
+  "cpu_subtype": "0xc0000002",
+  "mach_o_filetype": 12,
+  "prelink_skipped": false,
+  "hardware_boot_verified": false,
+  "xnu_page_policy": {
+    "arm_pgshift": 14,
+    "kernel_page_bytes": 16384,
+    "native_cs_hash_cache": false
+  },
+  "archive_verification": "same-run-native",
+  "usb_cdc_transport_linked": true,
+  "usb_cdc_integration_report_sha256": "9188683d458639f6bf64d85ee93a40ebbc16375954f21d12a2499b6750494b20",
+  "live_log_linked": false,
+  "source_storage_linked": true,
+  "storage_integration_report_sha256": "59848bc926d924dbf7c58d0b4dd67d498f49c44426f0e3de88ef395e806a69fa"
+}
